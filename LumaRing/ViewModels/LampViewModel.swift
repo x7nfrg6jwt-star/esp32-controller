@@ -15,10 +15,24 @@ final class LampViewModel: ObservableObject {
     private var scenesViewModel: ScenesViewModel?
     private var deviceViewModel: DeviceViewModel?
 
+    init() {
+        NotificationCenter.default.publisher(for: .deviceResponse)
+            .compactMap { $0.object as? DeviceResponse }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] response in
+                guard let self else { return }
+                if let caps = response.caps { self.state.caps = caps }
+                if let newState = response.state { self.merge(state: newState) }
+            }
+            .store(in: &cancellables)
+    }
+
     func bind(effects: EffectsViewModel, scenes: ScenesViewModel, device: DeviceViewModel) {
         self.effectsViewModel = effects
         self.scenesViewModel = scenes
         self.deviceViewModel = device
+        effects.syncSelection(effectId: state.effectId)
+        requestCapabilitiesIfNeeded()
     }
 
     func startMockStream() {
@@ -57,6 +71,7 @@ final class LampViewModel: ObservableObject {
         effectSpeed = state.params["speed"] ?? 0.5
         Haptics.tickMedium()
         send(.setEffect(id: effect.id, params: state.params, palette: state.palette))
+        effectsViewModel?.syncSelection(effectId: effect.id)
     }
 
     func applyScene(_ scene: SceneModel) {
@@ -95,6 +110,23 @@ final class LampViewModel: ObservableObject {
     private func send(_ command: Command) {
         // Use transport manager if needed
         deviceViewModel?.transportManager.send(command)
+    }
+
+    private func merge(state newState: LampState) {
+        state.power = newState.power
+        state.brightness = newState.brightness
+        state.hsv = newState.hsv
+        state.effectId = newState.effectId
+        state.params = newState.params
+        state.palette = newState.palette
+        accentColor = Color.from(hsv: newState.hsv)
+        effectsViewModel?.syncSelection(effectId: newState.effectId)
+    }
+
+    private func requestCapabilitiesIfNeeded() {
+        guard state.caps == nil else { return }
+        send(.hello)
+        send(.getCaps)
     }
 }
 

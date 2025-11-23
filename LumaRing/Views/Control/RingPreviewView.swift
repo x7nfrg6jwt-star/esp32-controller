@@ -34,9 +34,10 @@ struct RingPreviewView: View {
             .drawingGroup()
             .overlay(rippleOverlay(for: proxy.size))
             .contentShape(Rectangle())
-            .simultaneousGesture(paintGesture(size: side))
+            .gesture(pinchGesture)
             .simultaneousGesture(rotationGesture)
-            .simultaneousGesture(pinchGesture)
+            .simultaneousGesture(paintGesture(size: side))
+            .simultaneousGesture(tapGesture(size: side))
             .onReceive(Timer.publish(every: 0.016, on: .main, in: .common).autoconnect()) { _ in
                 withAnimation(Theme.animation) {
                     sweepPhase = (sweepPhase + 0.002).truncatingRemainder(dividingBy: 1)
@@ -49,12 +50,19 @@ struct RingPreviewView: View {
     private func drawLED(color: Color, at point: CGPoint, context: inout GraphicsContext, isHighlighted: Bool) {
         let core = Path(ellipseIn: CGRect(x: point.x-10, y: point.y-10, width: 20, height: 20))
         context.fill(core, with: .color(color))
-        context.addFilter(.blur(radius: 16))
-        context.fill(core, with: .color(color.opacity(0.6)))
-        context.addFilter(.blur(radius: 32))
-        context.fill(core, with: .color(color.opacity(0.25)))
-        context.addFilter(.blur(radius: 60))
-        context.fill(core, with: .color(color.opacity(0.1)))
+
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 16))
+            layer.fill(core, with: .color(color.opacity(0.6)))
+        }
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 32))
+            layer.fill(core, with: .color(color.opacity(0.25)))
+        }
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 60))
+            layer.fill(core, with: .color(color.opacity(0.1)))
+        }
 
         if isHighlighted {
             let halo = Path(ellipseIn: CGRect(x: point.x-16, y: point.y-16, width: 32, height: 32))
@@ -100,7 +108,7 @@ struct RingPreviewView: View {
         var angle = atan2(vector.dy, vector.dx)
         if angle < 0 { angle += 2 * .pi }
         let normalized = angle / (2 * .pi)
-        return Int(normalized * Double(ledColors.count)) % ledColors.count
+        return Int(round(normalized * Double(ledColors.count))) % max(ledColors.count, 1)
     }
 
     private func paintGesture(size: CGFloat) -> some Gesture {
@@ -118,13 +126,19 @@ struct RingPreviewView: View {
             }
             .onEnded { gesture in
                 let tapDistance = hypot(gesture.translation.width, gesture.translation.height)
-                if tapDistance < 6 { // treat as tap
-                    let idx = index(for: gesture.location, in: size)
-                    highlightedLED = idx
-                    animateRipple()
-                    onTapLED(idx)
-                    Haptics.thumpSoft()
-                }
+                if tapDistance < 6 { return }
+            }
+    }
+
+    private func tapGesture(size: CGFloat) -> some Gesture {
+        SpatialTapGesture()
+            .onEnded { value in
+                interaction = true
+                let idx = index(for: value.location, in: size)
+                highlightedLED = idx
+                animateRipple()
+                onTapLED(idx)
+                Haptics.thumpSoft()
             }
     }
 

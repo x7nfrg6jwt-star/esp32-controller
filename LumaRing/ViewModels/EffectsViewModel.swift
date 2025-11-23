@@ -3,13 +3,14 @@ import Combine
 
 final class EffectsViewModel: ObservableObject {
     @Published var effects: [EffectDefinition] = MockStream.mockEffects()
-    @Published var selectedEffect: EffectDefinition?
+    @Published var highlightedEffectId: String?
 
-    func currentEffectDefinition() -> EffectDefinition? {
-        selectedEffect ?? effects.first
+    func currentEffectDefinition(for id: String?) -> EffectDefinition? {
+        guard let id else { return effects.first }
+        return effects.first(where: { $0.id == id })
     }
 
-    func select(effect: EffectDefinition) {
-        selectedEffect = effect
+    func syncSelection(effectId: String) {
+        highlightedEffectId = effectId
     }
 }
