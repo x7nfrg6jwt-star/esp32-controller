@@ -12,16 +12,23 @@ struct BrightnessCard: View {
                         .font(.title3.bold())
                     Spacer()
                     Button("Reading Mode") {
-                        brightness = 0.75
-                        onChange(brightness)
+                        triggerReadingMode()
                     }
                     .buttonStyle(.borderless)
                 }
-                RadialSliderView(angleRange: 270, value: $brightness) { value in
+                RadialSliderView(angleRange: 270, value: $brightness, onChange: { value in
                     onChange(value)
-                }
+                }, onDoubleTapReadingMode: {
+                    triggerReadingMode()
+                })
                 .frame(height: 220)
             }
         }
+    }
+
+    private func triggerReadingMode() {
+        brightness = 0.75
+        onChange(brightness)
+        Haptics.medium()
     }
 }

@@ -7,6 +7,10 @@ struct GlassCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(.ultraThinMaterial.opacity(0.14))
+            .background(
+                LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .cornerRadius(Theme.cardCornerRadius)
+            )
             .overlay(RoundedRectangle(cornerRadius: Theme.cardCornerRadius).stroke(Color.white.opacity(Theme.borderOpacity), lineWidth: 1))
             .cornerRadius(Theme.cardCornerRadius)
             .shadow(color: tint.opacity(0.18 * glowStrength), radius: Theme.glowBlur, x: 0, y: 0)
@@ -18,6 +22,12 @@ struct GlassCardModifier: ViewModifier {
                     .padding(10)
                     .opacity(glowStrength)
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.cardCornerRadius)
+                    .stroke(tint.opacity(0.2 * glowStrength), lineWidth: 4)
+                    .blur(radius: 18)
+                    .opacity(0.6)
+            )
     }
 }
 
